@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, QrCode, Landmark, Copy, Check, MessageCircle, Loader2 } from 'lucide-react';
+import { X, QrCode, Landmark, Copy, Check, MessageCircle, Loader2, Upload, FileImage } from 'lucide-react';
 import { postAction } from '../api';
 
 const formatRp = (num) =>
@@ -15,6 +15,14 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
   const [nama, setNama] = useState('');
   const [wa, setWa] = useState('');
   const [alamat, setAlamat] = useState('');
+  const [catatanDesain, setCatatanDesain] = useState('');
+
+  // State upload desain custom client ke Google Drive
+  const [uploadingDesign, setUploadingDesign] = useState(false);
+  const [designError, setDesignError] = useState('');
+  const [designLink, setDesignLink] = useState('');
+  const [designFileName, setDesignFileName] = useState('');
+
   const [loading, setLoading] = useState(false);
   const [orderResult, setOrderResult] = useState(null);
   const [copied, setCopied] = useState('');
@@ -30,15 +38,66 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
     )
     .join(', ');
 
+  const detailItemLengkap = catatanDesain.trim()
+    ? `${ringkasanItem} | Catatan Desain: ${catatanDesain.trim()}`
+    : ringkasanItem;
+
   const handleCopy = (text, label) => {
     navigator.clipboard.writeText(String(text));
     setCopied(label);
     setTimeout(() => setCopied(''), 2000);
   };
 
+  const handleDesignUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setDesignError('');
+    if (!file.type.startsWith('image/')) {
+      setDesignError('Pilih file gambar referensi desain (JPG, PNG, WEBP).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setDesignError('Ukuran file maksimal 5 MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = String(reader.result || '').split(',')[1];
+      if (!base64) {
+        setDesignError('Gagal membaca file gambar.');
+        return;
+      }
+
+      setUploadingDesign(true);
+      try {
+        const res = await postAction({
+          action: 'upload_design',
+          nama_pemesan: nama.trim() || 'client',
+          fileName: file.name,
+          mimeType: file.type,
+          base64,
+        });
+
+        if (res.status === 'success') {
+          setDesignLink(res.view_url || res.url || '');
+          setDesignFileName(file.name);
+        } else {
+          setDesignError(res.message || 'Gagal upload referensi desain ke Google Drive.');
+        }
+      } catch {
+        setDesignError('Terjadi kesalahan saat mengupload file.');
+      } finally {
+        setUploadingDesign(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
-    if (!nama.trim() || !wa.trim() || !alamat.trim()) return;
+    if (!nama.trim() || !wa.trim() || !alamat.trim() || uploadingDesign) return;
     setLoading(true);
     try {
       const res = await postAction({
@@ -46,9 +105,10 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
         nama_pemesan: nama.trim(),
         no_wa: wa.trim(),
         alamat: alamat.trim(),
-        detail_item: ringkasanItem,
+        detail_item: detailItemLengkap,
         subtotal,
         metode_bayar: metode,
+        link_desain: designLink,
       });
 
       if (res.status === 'success') {
@@ -66,22 +126,37 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
   };
 
   const handleWhatsAppConfirm = () => {
-    const adminWa = (pengaturan?.no_wa_admin || '6281234567890').replace(/\D/g, '');
-    const pesan = [
+    const adminWa = String(pengaturan?.no_wa_admin || '6281234567890').replace(/\D/g, '');
+    const pesanLines = [
       `Halo *Reikon Apparel*, saya mau konfirmasi pembayaran pesanan:`,
       `• ID Order: *${orderResult.order_id}*`,
       `• Nama: ${nama}`,
       `• Item: ${ringkasanItem}`,
+    ];
+
+    if (catatanDesain.trim()) {
+      pesanLines.push(`• Catatan Desain: ${catatanDesain.trim()}`);
+    }
+    if (designLink) {
+      pesanLines.push(`• Referensi Desain: ${designLink}`);
+    }
+
+    pesanLines.push(
       `• Metode: *${metode}*`,
       `• Subtotal: ${formatRp(subtotal)}`,
       `• Kode Unik: *+${orderResult.kode_unik}*`,
       `• *Total Bayar: ${formatRp(orderResult.total_bayar)}*`,
       `• Alamat Kirim: ${alamat}`,
-      `\n(Bukti bayar saya lampirkan di chat ini)`,
-    ].join('\n');
+      `\n(Bukti bayar saya lampirkan di chat ini)`
+    );
 
-    window.open(`https://wa.me/${adminWa}?text=${encodeURIComponent(pesan)}`, '_blank');
+    window.open(`https://wa.me/${adminWa}?text=${encodeURIComponent(pesanLines.join('\n'))}`, '_blank');
   };
+
+  const validQrisUrl =
+    typeof pengaturan?.qris_url === 'string' && pengaturan.qris_url.startsWith('http')
+      ? pengaturan.qris_url
+      : '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs">
@@ -164,6 +239,63 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
               />
             </div>
 
+            {/* Request Desain Custom (Opsional) */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+              <div>
+                <label className="block text-sm font-semibold text-slate-800">
+                  Request Desain Sendiri / Logo Tim (Opsional)
+                </label>
+                <p className="text-xs text-slate-500">
+                  Unggah sketsa, referensi motif, atau logo tim jika ingin custom desain.
+                </p>
+              </div>
+
+              <input
+                type="text"
+                value={catatanDesain}
+                onChange={(e) => setCatatanDesain(e.target.value)}
+                placeholder="Catatan posisi logo, warna kerah, atau motif..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#162A56] focus:outline-none"
+              />
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#162A56] bg-white hover:bg-sky-50 px-3.5 py-2 text-xs font-bold text-[#162A56] cursor-pointer transition">
+                  {uploadingDesign ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  <span>{uploadingDesign ? 'Mengupload ke Drive...' : 'Upload Referensi Desain'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleDesignUpload}
+                    disabled={uploadingDesign}
+                    className="hidden"
+                  />
+                </label>
+
+                {designLink && (
+                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 max-w-full">
+                    <FileImage className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate max-w-[160px]">{designFileName || 'Desain terunggah'}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDesignLink('');
+                        setDesignFileName('');
+                      }}
+                      className="text-red-600 hover:underline ml-1"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {designError && <p className="text-xs font-semibold text-red-600">{designError}</p>}
+            </div>
+
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Pilih Metode Pembayaran (Kode Unik)
@@ -198,7 +330,7 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || uploadingDesign}
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#FACC15] hover:bg-yellow-400 text-[#162A56] font-extrabold py-3.5 text-sm shadow-md transition disabled:opacity-60"
             >
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
@@ -237,9 +369,9 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
             {metode === 'QRIS' ? (
               <div className="rounded-2xl border border-slate-200 p-4 text-center space-y-2">
                 <p className="text-sm font-bold text-slate-800">Scan QRIS Reikon Apparel</p>
-                {pengaturan?.qris_url ? (
+                {validQrisUrl ? (
                   <img
-                    src={pengaturan.qris_url}
+                    src={validQrisUrl}
                     alt="QRIS Reikon Apparel"
                     className="mx-auto max-h-60 w-auto rounded-xl border border-slate-200 object-contain"
                   />

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Plus, Trash2, Edit3, RefreshCw, ArrowLeft, PackageCheck } from 'lucide-react';
+import { Lock, Plus, Trash2, Edit3, RefreshCw, ArrowLeft, PackageCheck, Upload, Loader2 } from 'lucide-react';
 import { fetchOrders, postAction } from '../api';
 
 const formatRp = (num) =>
@@ -30,6 +30,8 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
   const [tab, setTab] = useState('produk'); // 'produk' | 'pesanan'
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
 
@@ -67,13 +69,61 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
     }
   }, [unlocked, tab]);
 
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadError('');
+    if (!file.type.startsWith('image/')) {
+      setUploadError('Pilih file gambar (JPG, PNG, WEBP).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('Ukuran maksimal foto 5 MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const result = String(reader.result || '');
+      const base64 = result.split(',')[1];
+      if (!base64) {
+        setUploadError('Gagal membaca file gambar.');
+        return;
+      }
+
+      setUploadingImg(true);
+      try {
+        const res = await postAction({
+          action: 'upload_image',
+          fileName: `${Date.now()}-${file.name}`,
+          mimeType: file.type,
+          base64,
+        });
+
+        if (res.status === 'success' && res.url) {
+          setForm((prev) => ({ ...prev, gambar_url: res.url }));
+        } else {
+          setUploadError(res.message || 'Gagal upload ke Google Drive.');
+        }
+      } catch {
+        setUploadError('Terjadi kesalahan saat mengupload foto.');
+      } finally {
+        setUploadingImg(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSaveProduct = async (e) => {
     e.preventDefault();
+    if (uploadingImg) return;
     setSaving(true);
     try {
       const res = await postAction({ action: 'save_product', product: form });
       if (res.status === 'success') {
         setForm(emptyForm);
+        setUploadError('');
         await onReloadProducts();
       }
     } finally {
@@ -82,6 +132,7 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
   };
 
   const handleEditClick = (item) => {
+    setUploadError('');
     setForm({
       id: item.id,
       nama: item.nama,
@@ -184,7 +235,10 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
                   {form.id && (
                     <button
                       type="button"
-                      onClick={() => setForm(emptyForm)}
+                      onClick={() => {
+                        setForm(emptyForm);
+                        setUploadError('');
+                      }}
                       className="text-xs text-slate-500 underline"
                     >
                       Batal Edit
@@ -235,17 +289,50 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">URL Gambar (Opsional)</label>
-                    <input
-                      type="url"
-                      value={form.gambar_url}
-                      onChange={(e) => setForm({ ...form, gambar_url: e.target.value })}
-                      placeholder="https://..."
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
+
+                  {/* Upload Foto ke Google Drive */}
+                  <div className="sm:col-span-2 space-y-2">
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Foto Jersey (Upload ke Google Drive)
+                    </label>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                      <label className="inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#162A56] bg-sky-50/60 hover:bg-sky-50 text-[#162A56] px-4 py-2.5 text-xs font-bold cursor-pointer transition shrink-0">
+                        {uploadingImg ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Upload className="w-4 h-4" />
+                        )}
+                        <span>{uploadingImg ? 'Mengupload ke Drive...' : 'Pilih Foto Produk'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                          disabled={uploadingImg}
+                          className="hidden"
+                        />
+                      </label>
+
+                      {form.gambar_url && (
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={form.gambar_url}
+                            alt="Preview"
+                            className="h-11 w-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setForm((prev) => ({ ...prev, gambar_url: '' }))}
+                            className="text-xs font-semibold text-red-600 hover:underline"
+                          >
+                            Hapus Foto
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    {uploadError && <p className="text-xs font-semibold text-red-600">{uploadError}</p>}
                   </div>
-                  <div className="flex items-end gap-3">
+
+                  <div className="flex items-end gap-3 sm:col-span-2">
                     <div className="flex-1">
                       <label className="block text-xs font-semibold text-slate-600 mb-1">Warna Utama</label>
                       <input
@@ -269,8 +356,8 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
 
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-[#162A56] hover:bg-[#1E3A70] text-white font-bold px-5 py-2.5 text-sm transition"
+                  disabled={saving || uploadingImg}
+                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-[#162A56] hover:bg-[#1E3A70] text-white font-bold px-5 py-2.5 text-sm transition disabled:opacity-60"
                 >
                   <Plus className="w-4 h-4" />
                   {saving ? 'Menyimpan...' : form.id ? 'Simpan Perubahan' : 'Tambah ke Katalog'}
@@ -284,11 +371,20 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
                     key={item.id}
                     className="flex items-center justify-between gap-3 rounded-xl bg-white p-3.5 shadow-2xs"
                   >
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm text-slate-900 truncate">{item.nama}</p>
-                      <p className="text-xs text-slate-500">
-                        {item.kategori} • {item.bahan} • <b className="text-[#162A56]">{formatRp(item.harga)}</b>
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      {item.gambar_url && (
+                        <img
+                          src={item.gambar_url}
+                          alt={item.nama}
+                          className="h-11 w-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-slate-900 truncate">{item.nama}</p>
+                        <p className="text-xs text-slate-500">
+                          {item.kategori} • {item.bahan} • <b className="text-[#162A56]">{formatRp(item.harga)}</b>
+                        </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
