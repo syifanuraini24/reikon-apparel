@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Plus, Trash2, Edit3, RefreshCw, X, PackageCheck } from 'lucide-react';
+import { Lock, Plus, Trash2, Edit3, RefreshCw, ArrowLeft, PackageCheck } from 'lucide-react';
 import { fetchOrders, postAction } from '../api';
 
 const formatRp = (num) =>
@@ -115,10 +115,11 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
           <span className="font-bold text-sm sm:text-base">Admin Reikon Apparel</span>
         </div>
         <button
+          type="button"
           onClick={onClose}
-          className="flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold"
+          className="flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold"
         >
-          <X className="w-4 h-4" /> Kembali ke Toko
+          <ArrowLeft className="w-4 h-4" /> Ke Halaman Toko
         </button>
       </div>
 
@@ -153,6 +154,7 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
           {/* Switcher Tab */}
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1.5 shadow-xs">
             <button
+              type="button"
               onClick={() => setTab('produk')}
               className={`rounded-lg py-2.5 text-xs sm:text-sm font-bold transition ${
                 tab === 'produk' ? 'bg-[#162A56] text-white' : 'text-slate-600 hover:bg-slate-100'
@@ -161,6 +163,7 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
               Kelola Katalog ({produk.length})
             </button>
             <button
+              type="button"
               onClick={() => setTab('pesanan')}
               className={`rounded-lg py-2.5 text-xs sm:text-sm font-bold transition ${
                 tab === 'pesanan' ? 'bg-[#162A56] text-white' : 'text-slate-600 hover:bg-slate-100'
@@ -289,6 +292,7 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleEditClick(item)}
                         className="rounded-lg bg-slate-100 hover:bg-slate-200 p-2 text-slate-700"
                         title="Edit"
@@ -296,6 +300,7 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
                         <Edit3 className="w-4 h-4" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDelete(item.id)}
                         className="rounded-lg bg-red-50 hover:bg-red-100 p-2 text-red-600"
                         title="Hapus"
@@ -315,6 +320,7 @@ export default function AdminPanel({ produk, onReloadProducts, onClose }) {
                   Cocokkan nominal transfer/QRIS dengan kolom Total Bayar
                 </span>
                 <button
+                  type="button"
                   onClick={loadOrdersList}
                   className="flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#162A56] shadow-2xs"
                 >

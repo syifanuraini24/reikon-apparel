@@ -56,7 +56,7 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
         setStep('payment');
         onClearCart();
       } else {
-        alert('Gagal membuat pesanan. Coba lagi.');
+        alert('Gagal membuat pesanan. Silakan coba lagi.');
       }
     } catch {
       alert('Terjadi gangguan koneksi ke server.');
@@ -75,7 +75,7 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
       `• Metode: *${metode}*`,
       `• Subtotal: ${formatRp(subtotal)}`,
       `• Kode Unik: *+${orderResult.kode_unik}*`,
-      `• *Total Transfer/Bayar: ${formatRp(orderResult.total_bayar)}*`,
+      `• *Total Bayar: ${formatRp(orderResult.total_bayar)}*`,
       `• Alamat Kirim: ${alamat}`,
       `\n(Bukti bayar saya lampirkan di chat ini)`,
     ].join('\n');
@@ -86,7 +86,7 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs">
       <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white text-slate-900 shadow-2xl">
-        {/* Header */}
+        {/* Header Modal */}
         <div className="sticky top-0 z-10 flex items-center justify-between bg-[#162A56] px-5 py-4 text-white">
           <div>
             <p className="text-xs uppercase tracking-wider text-sky-300 font-semibold">
@@ -97,6 +97,7 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="rounded-full bg-white/10 p-2 hover:bg-white/20 transition"
             aria-label="Tutup"
@@ -117,7 +118,7 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
                 <span className="text-lg font-extrabold text-[#162A56]">{formatRp(subtotal)}</span>
               </div>
               <p className="text-xs text-slate-500 mt-1.5">
-                *Kode unik 3 digit otomatis ditambahkan saat pesanan dibuat untuk mempercepat verifikasi.
+                *Kode unik 3 digit otomatis ditambahkan saat pesanan dibuat untuk mempercepat pengecekan pembayaran.
               </p>
             </div>
 
@@ -223,7 +224,11 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
                   onClick={() => handleCopy(orderResult.total_bayar, 'nominal')}
                   className="flex items-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold"
                 >
-                  {copied === 'nominal' ? <Check className="w-3.5 h-3.5 text-green-300" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied === 'nominal' ? (
+                    <Check className="w-3.5 h-3.5 text-green-300" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
                   {copied === 'nominal' ? 'Tersalin' : 'Salin'}
                 </button>
               </div>
@@ -259,7 +264,11 @@ export default function CheckoutModal({ cart, pengaturan, onClose, onClearCart }
                     onClick={() => handleCopy(pengaturan?.rekening_bank || '1234567890', 'rek')}
                     className="flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
                   >
-                    {copied === 'rek' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied === 'rek' ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                     Salin
                   </button>
                 </div>

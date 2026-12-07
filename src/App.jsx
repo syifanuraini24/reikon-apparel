@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ShoppingBag, Sparkles, Lock, Plus, Minus, Trash2, CheckCircle2 } from 'lucide-react';
+import { ShoppingBag, Sparkles, Plus, Minus, Trash2, CheckCircle2 } from 'lucide-react';
 import { fetchInitData } from './api';
 import CheckoutModal from './components/CheckoutModal';
 import AdminPanel from './components/AdminPanel';
+import Footer from './components/Footer';
 
 const DEFAULT_PRODUCTS = [
   {
@@ -102,7 +103,6 @@ export default function App() {
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
   const [toast, setToast] = useState('');
 
   // Studio Nameset
@@ -110,6 +110,12 @@ export default function App() {
   const [customNumber, setCustomNumber] = useState('10');
   const [customSize, setCustomSize] = useState('L');
   const [customBasePrice] = useState(165000);
+
+  // Deteksi rute khusus Admin (/admin atau ?admin=1)
+  const isAdminRoute =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('admin') === '1' ||
+      window.location.pathname.replace(/\/+$/, '') === '/admin');
 
   const loadStoreData = async () => {
     try {
@@ -171,21 +177,21 @@ export default function App() {
       ? produk
       : produk.filter((p) => p.kategori === selectedCategory);
 
-  if (adminOpen) {
+  // Jika diakses melalui link khusus admin (/admin atau ?admin=1)
+  if (isAdminRoute) {
     return (
       <AdminPanel
         produk={produk}
         onReloadProducts={loadStoreData}
         onClose={() => {
-          setAdminOpen(false);
-          loadStoreData();
+          window.location.href = '/';
         }}
       />
     );
   }
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 pb-24">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900">
       {/* Toast Notifikasi */}
       {toast && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full bg-[#162A56] text-white px-4 py-2 text-xs font-bold shadow-lg">
@@ -197,14 +203,15 @@ export default function App() {
       {/* Navbar Royal Navy */}
       <header className="sticky top-0 z-30 bg-[#162A56] text-white border-b border-white/10">
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <a href="#" className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-full bg-[#FACC15]" />
             <span className="font-black tracking-tight text-base sm:text-lg">
               REIKON <span className="text-sky-300 font-bold">APPAREL</span>
             </span>
-          </div>
+          </a>
 
           <button
+            type="button"
             onClick={() => setCartOpen(true)}
             className="relative flex items-center gap-1.5 rounded-xl bg-[#FACC15] hover:bg-yellow-300 text-[#162A56] px-3 py-1.5 text-xs font-extrabold transition"
           >
@@ -219,224 +226,215 @@ export default function App() {
         </div>
       </header>
 
-      {/* Hero Section Royal Navy Cerah */}
-      <section className="bg-gradient-to-br from-[#162A56] via-[#1E3A70] to-[#13274F] text-white px-4 py-8 sm:py-12">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-3 text-center md:text-left max-w-xl">
-            <span className="inline-block rounded-full bg-sky-400/20 text-sky-200 px-3 py-1 text-xs font-bold">
-              Jersey Tim, Komunitas & Satuan
-            </span>
-            <h1 className="text-2xl sm:text-4xl font-black leading-tight">
-              Jersey Nyaman Dipakai Main, <span className="text-[#FACC15]">Tampil Tajam</span> di Lapangan.
-            </h1>
-            <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
-              Pilih katalog siap kirim atau pasang nama & nomor punggung tim kamu. Pembayaran mudah lewat QRIS atau Transfer Bank dengan kode unik otomatis.
-            </p>
-            <div className="pt-1 flex flex-wrap justify-center md:justify-start gap-2.5">
-              <a
-                href="#katalog"
-                className="rounded-xl bg-[#FACC15] hover:bg-yellow-300 text-[#162A56] font-extrabold px-5 py-2.5 text-xs sm:text-sm transition"
-              >
-                Lihat Katalog
-              </a>
-              <a
-                href="#custom"
-                className="rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold px-5 py-2.5 text-xs sm:text-sm transition"
-              >
-                Pasang Nameset
-              </a>
-            </div>
-          </div>
-
-          <div className="w-48 sm:w-56 shrink-0">
-            <JerseyArt mainColor="#1E3A70" accentColor="#FACC15" nameText="REIKON" numberText="07" />
-          </div>
-        </div>
-      </section>
-
-      {/* Katalog Produk (Latar Putih Bersih) */}
-      <section id="katalog" className="max-w-5xl mx-auto px-4 py-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div>
-            <h2 className="text-xl font-black text-[#162A56]">Katalog Jersey</h2>
-            <p className="text-xs text-slate-500">Tap ukuran lalu masukkan ke keranjang</p>
-          </div>
-
-          {/* Filter Kategori Scrollable di HP */}
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                  selectedCategory === cat
-                    ? 'bg-[#162A56] text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredProducts.map((item) => {
-            const activeSize = selectedSizes[item.id] || 'L';
-            return (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <JerseyArt
-                    mainColor={item.warna_utama}
-                    accentColor={item.warna_aksen}
-                    imageUrl={item.gambar_url}
-                  />
-                  <div className="mt-3 flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">
-                        {item.kategori || 'Sportswear'}
-                      </span>
-                      <h3 className="font-bold text-base text-slate-900 mt-1">{item.nama}</h3>
-                      <p className="text-xs text-slate-500">{item.bahan}</p>
-                    </div>
-                    <span className="text-sm font-black text-[#162A56] shrink-0">
-                      {formatRp(item.harga)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-5 gap-1">
-                    {SIZES.map((sz) => (
-                      <button
-                        key={sz}
-                        type="button"
-                        onClick={() => setSelectedSizes((prev) => ({ ...prev, [item.id]: sz }))}
-                        className={`rounded-lg py-1.5 text-xs font-bold border transition ${
-                          activeSize === sz
-                            ? 'bg-[#162A56] text-white border-[#162A56]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        {sz}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => addToCart(item, activeSize)}
-                    className="w-full rounded-xl bg-[#162A56] hover:bg-[#1E3A70] text-white font-bold py-2.5 text-xs sm:text-sm transition"
-                  >
-                    + Tambah ke Keranjang ({activeSize})
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Studio Nameset Simpel */}
-      <section id="custom" className="bg-[#162A56] text-white px-4 py-8">
-        <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-          <div className="bg-white/10 rounded-2xl p-4 flex flex-col items-center">
-            <span className="text-xs font-bold text-sky-200 mb-2 flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#FACC15]" /> Pratinjau Punggung
-            </span>
-            <JerseyArt
-              mainColor="#1E3A70"
-              accentColor="#FACC15"
-              nameText={customName}
-              numberText={customNumber}
-            />
-          </div>
-
-          <div className="space-y-3">
-            <h2 className="text-xl font-black">Pasang Nama & Nomor Punggung</h2>
-            <p className="text-xs text-sky-100">
-              Cek tampilan nama dan nomor punggung sebelum dimasukkan ke pesanan.
-            </p>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-semibold text-sky-200 mb-1">Nama Punggung</label>
-                <input
-                  type="text"
-                  maxLength={14}
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  className="w-full rounded-xl bg-white text-slate-900 px-3 py-2 text-sm font-bold uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-sky-200 mb-1">Nomor</label>
-                <input
-                  type="text"
-                  maxLength={3}
-                  value={customNumber}
-                  onChange={(e) => setCustomNumber(e.target.value)}
-                  className="w-full rounded-xl bg-white text-slate-900 px-3 py-2 text-sm font-bold"
-                />
+      <main className="flex-1">
+        {/* Hero Section Royal Navy Cerah */}
+        <section className="bg-gradient-to-br from-[#162A56] via-[#1E3A70] to-[#13274F] text-white px-4 py-8 sm:py-12">
+          <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="space-y-3 text-center md:text-left max-w-xl">
+              <span className="inline-block rounded-full bg-sky-400/20 text-sky-200 px-3 py-1 text-xs font-bold">
+                Jersey Tim, Komunitas & Satuan
+              </span>
+              <h1 className="text-2xl sm:text-4xl font-black leading-tight">
+                Jersey Nyaman Dipakai Main, <span className="text-[#FACC15]">Tampil Tajam</span> di Lapangan.
+              </h1>
+              <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
+                Pilih katalog siap kirim atau pasang nama & nomor punggung tim kamu. Pembayaran mudah lewat QRIS atau Transfer Bank dengan kode unik otomatis.
+              </p>
+              <div className="pt-1 flex flex-wrap justify-center md:justify-start gap-2.5">
+                <a
+                  href="#katalog"
+                  className="rounded-xl bg-[#FACC15] hover:bg-yellow-300 text-[#162A56] font-extrabold px-5 py-2.5 text-xs sm:text-sm transition"
+                >
+                  Lihat Katalog
+                </a>
+                <a
+                  href="#custom"
+                  className="rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold px-5 py-2.5 text-xs sm:text-sm transition"
+                >
+                  Pasang Nameset
+                </a>
               </div>
             </div>
 
+            <div className="w-48 sm:w-56 shrink-0">
+              <JerseyArt mainColor="#1E3A70" accentColor="#FACC15" nameText="REIKON" numberText="07" />
+            </div>
+          </div>
+        </section>
+
+        {/* Katalog Produk (Latar Putih Bersih) */}
+        <section id="katalog" className="max-w-5xl mx-auto px-4 py-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
-              <label className="block text-xs font-semibold text-sky-200 mb-1">Ukuran</label>
-              <div className="grid grid-cols-5 gap-1.5">
-                {SIZES.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setCustomSize(sz)}
-                    className={`rounded-lg py-1.5 text-xs font-bold ${
-                      customSize === sz
-                        ? 'bg-[#FACC15] text-[#162A56]'
-                        : 'bg-white/15 text-white hover:bg-white/25'
-                    }`}
-                  >
-                    {sz}
-                  </button>
-                ))}
-              </div>
+              <h2 className="text-xl font-black text-[#162A56]">Katalog Jersey</h2>
+              <p className="text-xs text-slate-500">Tap ukuran lalu masukkan ke keranjang</p>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                addToCart(
-                  { id: 'CUSTOM', nama: 'Reikon Custom Nameset' },
-                  customSize,
-                  customName,
-                  customNumber,
-                  customBasePrice
-                )
-              }
-              className="w-full rounded-xl bg-[#FACC15] hover:bg-yellow-300 text-[#162A56] font-extrabold py-3 text-sm transition"
-            >
-              Masukkan Custom ({formatRp(customBasePrice)})
-            </button>
+            {/* Filter Kategori Scrollable di HP */}
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    selectedCategory === cat
+                      ? 'bg-[#162A56] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
 
-      {/* Footer + Tombol Akses Admin */}
-      <footer className="bg-slate-900 text-slate-300 px-4 py-6 text-xs">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© {new Date().getFullYear()} Reikon Apparel. Semua hak dilindungi.</p>
-          <button
-            type="button"
-            onClick={() => setAdminOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 font-semibold"
-          >
-            <Lock className="w-3.5 h-3.5 text-yellow-300" />
-            Menu Admin
-          </button>
-        </div>
-      </footer>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredProducts.map((item) => {
+              const activeSize = selectedSizes[item.id] || 'L';
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <JerseyArt
+                      mainColor={item.warna_utama}
+                      accentColor={item.warna_aksen}
+                      imageUrl={item.gambar_url}
+                    />
+                    <div className="mt-3 flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">
+                          {item.kategori || 'Sportswear'}
+                        </span>
+                        <h3 className="font-bold text-base text-slate-900 mt-1">{item.nama}</h3>
+                        <p className="text-xs text-slate-500">{item.bahan}</p>
+                      </div>
+                      <span className="text-sm font-black text-[#162A56] shrink-0">
+                        {formatRp(item.harga)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-5 gap-1">
+                      {SIZES.map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setSelectedSizes((prev) => ({ ...prev, [item.id]: sz }))}
+                          className={`rounded-lg py-1.5 text-xs font-bold border transition ${
+                            activeSize === sz
+                              ? 'bg-[#162A56] text-white border-[#162A56]'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => addToCart(item, activeSize)}
+                      className="w-full rounded-xl bg-[#162A56] hover:bg-[#1E3A70] text-white font-bold py-2.5 text-xs sm:text-sm transition"
+                    >
+                      + Tambah ke Keranjang ({activeSize})
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Studio Nameset Simpel */}
+        <section id="custom" className="bg-[#162A56] text-white px-4 py-8">
+          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div className="bg-white/10 rounded-2xl p-4 flex flex-col items-center">
+              <span className="text-xs font-bold text-sky-200 mb-2 flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-[#FACC15]" /> Pratinjau Punggung
+              </span>
+              <JerseyArt
+                mainColor="#1E3A70"
+                accentColor="#FACC15"
+                nameText={customName}
+                numberText={customNumber}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-xl font-black">Pasang Nama & Nomor Punggung</h2>
+              <p className="text-xs text-sky-100">
+                Cek tampilan nama dan nomor punggung sebelum dimasukkan ke pesanan.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-sky-200 mb-1">Nama Punggung</label>
+                  <input
+                    type="text"
+                    maxLength={14}
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    className="w-full rounded-xl bg-white text-slate-900 px-3 py-2 text-sm font-bold uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-sky-200 mb-1">Nomor</label>
+                  <input
+                    type="text"
+                    maxLength={3}
+                    value={customNumber}
+                    onChange={(e) => setCustomNumber(e.target.value)}
+                    className="w-full rounded-xl bg-white text-slate-900 px-3 py-2 text-sm font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-sky-200 mb-1">Ukuran</label>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {SIZES.map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => setCustomSize(sz)}
+                      className={`rounded-lg py-1.5 text-xs font-bold ${
+                        customSize === sz
+                          ? 'bg-[#FACC15] text-[#162A56]'
+                          : 'bg-white/15 text-white hover:bg-white/25'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  addToCart(
+                    { id: 'CUSTOM', nama: 'Reikon Custom Nameset' },
+                    customSize,
+                    customName,
+                    customNumber,
+                    customBasePrice
+                  )
+                }
+                className="w-full rounded-xl bg-[#FACC15] hover:bg-yellow-300 text-[#162A56] font-extrabold py-3 text-sm transition"
+              >
+                Masukkan Custom ({formatRp(customBasePrice)})
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer Toko */}
+      <Footer waAdmin={pengaturan.no_wa_admin} />
 
       {/* Drawer Keranjang */}
       {cartOpen && (
@@ -446,6 +444,7 @@ export default function App() {
               <div className="flex items-center justify-between pb-3 border-b">
                 <h3 className="font-black text-base text-[#162A56]">Keranjang ({totalQty})</h3>
                 <button
+                  type="button"
                   onClick={() => setCartOpen(false)}
                   className="text-xs font-bold text-slate-500 hover:text-slate-800"
                 >
@@ -457,7 +456,10 @@ export default function App() {
                 <p className="text-sm text-slate-500 py-10 text-center">Keranjang masih kosong.</p>
               ) : (
                 cart.map((item) => (
-                  <div key={item.uid} className="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2">
+                  <div
+                    key={item.uid}
+                    className="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2"
+                  >
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-slate-900 truncate">
                         {item.nama} <span className="text-xs text-sky-700">({item.ukuran})</span>
@@ -474,13 +476,19 @@ export default function App() {
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
+                        type="button"
                         onClick={() => updateQty(item.uid, -1)}
                         className="rounded-lg bg-slate-100 p-1.5 text-slate-700"
                       >
-                        {item.qty === 1 ? <Trash2 className="w-3.5 h-3.5 text-red-500" /> : <Minus className="w-3.5 h-3.5" />}
+                        {item.qty === 1 ? (
+                          <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                        ) : (
+                          <Minus className="w-3.5 h-3.5" />
+                        )}
                       </button>
                       <span className="text-xs font-bold w-5 text-center">{item.qty}</span>
                       <button
+                        type="button"
                         onClick={() => updateQty(item.uid, 1)}
                         className="rounded-lg bg-slate-100 p-1.5 text-slate-700"
                       >
@@ -499,6 +507,7 @@ export default function App() {
                   <span className="text-lg font-black text-[#162A56]">{formatRp(subtotal)}</span>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     setCartOpen(false);
                     setCheckoutOpen(true);

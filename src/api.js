@@ -24,7 +24,10 @@ export async function postAction(payload) {
       };
     }
     if (payload.action === 'verify_admin') {
-      return { status: payload.pin === '123456' ? 'success' : 'error', message: 'PIN salah' };
+      return {
+        status: payload.pin === '123456' ? 'success' : 'error',
+        message: 'PIN salah',
+      };
     }
     return { status: 'success' };
   }
